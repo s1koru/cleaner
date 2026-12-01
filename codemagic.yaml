@@ -1,0 +1,34 @@
+workflows:
+  cleaner-ios:
+    name: Cleaner iOS Ad Hoc
+    max_build_duration: 45
+    environment:
+      xcode: latest
+      node: 22
+      groups:
+        - cleaner_ios
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: $CLEANER_IOS_BUNDLE_ID
+    scripts:
+      - name: Build and package the Cleaner web interface
+        script: |
+          cd frontend
+          node scripts/prepare-ios.mjs
+          npm ci
+          npm run build
+          npm install --no-save --package-lock=false @capacitor/core@8.0.0 @capacitor/cli@8.0.0 @capacitor/ios@8.0.0
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+          plist=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :NSCameraUsageDescription string Cleaner uses the camera for task photos and the Mel game.' "$plist"
+          /usr/libexec/PlistBuddy -c 'Add :NSPhotoLibraryUsageDescription string Cleaner lets you attach existing task photos.' "$plist"
+          /usr/libexec/PlistBuddy -c 'Add :NSLocalNetworkUsageDescription string Cleaner connects to your home server when it is on the same network.' "$plist"
+      - name: Sign and export the Ad Hoc IPA
+        script: |
+          cd frontend/ios/App
+          xcode-project use-profiles
+          xcode-project build-ipa --project App.xcodeproj --scheme App
+    artifacts:
+      - frontend/ios/App/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log

@@ -1,0 +1,9 @@
+{
+  "appId": "com.cleaner.home",
+  "appName": "Cleaner",
+  "webDir": "dist",
+  "server": {
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  }
+}
